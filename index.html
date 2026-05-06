@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0f0f">
+<title>Cheltuieli</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #242424;
+  --border: rgba(255,255,255,0.08);
+  --text: #f0f0f0;
+  --muted: #888;
+  --accent: #c8f564;
+  --accent-dim: rgba(200,245,100,0.12);
+  --danger: #ff6b6b;
+  --danger-dim: rgba(255,107,107,0.12);
+  --warning: #ffd166;
+  --success: #06d6a0;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; }
+
+/* APP SHELL */
+.app { display: flex; flex-direction: column; height: 100dvh; height: 100vh; }
+.header { padding: 52px 20px 16px; background: var(--bg); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.header-top { display: flex; justify-content: space-between; align-items: center; }
+.app-title { font-size: 13px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.sync-btn { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--accent); background: var(--accent-dim); border: 1px solid rgba(200,245,100,0.2); border-radius: 20px; padding: 6px 14px; cursor: pointer; }
+.sync-btn:active { opacity: 0.7; }
+.total-display { margin-top: 16px; }
+.total-label { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.06em; }
+.total-amount { font-size: 42px; font-weight: 300; letter-spacing: -1px; color: var(--text); line-height: 1.1; }
+.total-amount span { font-size: 20px; color: var(--muted); font-weight: 300; }
+
+/* CONTENT */
+.content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.content::-webkit-scrollbar { display: none; }
+
+/* TABS */
+.tabs { display: flex; padding: 0 20px; gap: 6px; margin: 16px 0 0; }
+.tab { flex: 1; padding: 9px 4px; text-align: center; font-size: 12px; font-family: 'DM Mono', monospace; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s; letter-spacing: 0.03em; }
+.tab.active { color: var(--accent); background: var(--accent-dim); border-color: rgba(200,245,100,0.25); }
+
+/* SECTIONS */
+.section { display: none; padding: 20px; }
+.section.active { display: block; }
+
+/* CARDS */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.card-label { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+.card-value { font-size: 26px; font-weight: 500; }
+
+/* METRICS GRID */
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; }
+.metric-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+.metric-value { font-size: 22px; font-weight: 500; color: var(--text); }
+.metric-value.danger { color: var(--danger); }
+.metric-value.success { color: var(--success); }
+.metric-value.accent { color: var(--accent); }
+
+/* FORM */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+.field input, .field select {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 16px; font-size: 16px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; appearance: none;
+  -webkit-appearance: none; outline: none; transition: border-color 0.15s;
+}
+.field input:focus, .field select:focus { border-color: rgba(200,245,100,0.4); }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; }
+.field input[type="date"] { color-scheme: dark; }
+.field input::placeholder { color: var(--muted); }
+
+/* BUTTONS */
+.btn-main { width: 100%; padding: 16px; background: var(--accent); color: #0f0f0f; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: opacity 0.15s; letter-spacing: 0.02em; }
+.btn-main:active { opacity: 0.8; transform: scale(0.99); }
+.btn-secondary { padding: 12px 20px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: 'DM Sans', sans-serif; cursor: pointer; }
+
+/* LISTA */
+.expense-item { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.expense-item:last-child { border-bottom: none; }
+.cat-dot { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.expense-info { flex: 1; min-width: 0; }
+.expense-desc { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.expense-meta { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+.expense-amount { font-size: 15px; font-weight: 500; font-family: 'DM Mono', monospace; flex-shrink: 0; }
+.del-btn { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 8px; flex-shrink: 0; }
+.del-btn:active { color: var(--danger); }
+
+/* BUDGET BAR */
+.budget-item { margin-bottom: 14px; }
+.budget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.budget-cat { font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.budget-nums { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--muted); }
+.bar-track { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+/* CHART */
+.chart-container { position: relative; height: 200px; width: 100%; }
+
+/* CAT PILLS */
+.cat-select-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.cat-pill { padding: 10px 4px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 10px; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.cat-pill .emoji { display: block; font-size: 20px; margin-bottom: 4px; }
+.cat-pill.selected { border-color: rgba(200,245,100,0.4); background: var(--accent-dim); color: var(--accent); }
+
+/* FILTER */
+.filter-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.filter-row select { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; color: var(--text); font-family: 'DM Mono', monospace; appearance: none; -webkit-appearance: none; outline: none; }
+
+/* SYNC SECTION */
+.sync-info { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.sync-step { display: flex; gap: 12px; margin-bottom: 14px; }
+.step-num { width: 28px; height: 28px; background: var(--accent-dim); border: 1px solid rgba(200,245,100,0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-family: 'DM Mono', monospace; color: var(--accent); flex-shrink: 0; }
+.step-text { font-size: 14px; color: var(--muted); line-height: 1.5; padding-top: 4px; }
+.step-text strong { color: var(--text); display: block; margin-bottom: 2px; }
+.url-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; color: var(--text); font-family: 'DM Mono', monospace; outline: none; margin-top: 8px; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 10px 20px; font-size: 14px; opacity: 0; transition: all 0.3s; z-index: 999; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: rgba(6,214,160,0.3); color: var(--success); }
+.toast.error { border-color: rgba(255,107,107,0.3); color: var(--danger); }
+
+/* BOTTOM NAV */
+.bottom-nav { display: flex; background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
+.nav-item { flex: 1; padding: 12px 4px 10px; text-align: center; cursor: pointer; transition: opacity 0.15s; }
+.nav-item:active { opacity: 0.6; }
+.nav-icon { font-size: 22px; display: block; margin-bottom: 3px; }
+.nav-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 0.05em; }
+.nav-item.active .nav-label { color: var(--accent); }
+.nav-item.active .nav-icon { filter: drop-shadow(0 0 6px var(--accent)); }
+
+/* EMPTY STATE */
+.empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-text { font-size: 14px; }
+
+/* MSG */
+.msg { font-size: 13px; font-family: 'DM Mono', monospace; margin-top: 10px; padding: 10px 14px; border-radius: var(--radius-sm); display: none; }
+.msg.ok { background: rgba(6,214,160,0.1); color: var(--success); display: block; }
+.msg.err { background: rgba(255,107,107,0.1); color: var(--danger); display: block; }
+
+.section-title { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="app-title">// cheltuieli</div>
+      <button class="sync-btn" onclick="syncToSheets()">↑ sync</button>
+    </div>
+    <div class="total-display">
+      <div class="total-label">luna aceasta</div>
+      <div class="total-amount" id="total-luna">0 <span>RON</span></div>
+    </div>
+  </div>
+
+  <div class="content" id="main-content">
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="section active">
+      <div class="metrics" id="metrics-grid"></div>
+      <div class="card">
+        <div class="card-label">Categorii · luna aceasta</div>
+        <div class="chart-container"><canvas id="chartPie" role="img" aria-label="Cheltuieli pe categorii"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Ultimele 6 luni</div>
+        <div class="chart-container"><canvas id="chartBar" role="img" aria-label="Evoluție lunară cheltuieli"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ADAUGĂ -->
+    <div id="tab-adauga" class="section">
+      <div class="section-title">Categorie</div>
+      <div class="cat-select-grid" id="cat-grid"></div>
+      <div class="field">
+        <label>Descriere</label>
+        <input type="text" id="inp-desc" placeholder="ex: Cumpărături Lidl" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Sumă (RON)</label>
+        <input type="number" id="inp-suma" placeholder="0.00" inputmode="decimal" step="0.01" min="0" />
+      </div>
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="inp-data" />
+      </div>
+      <button class="btn-main" onclick="adaugaCheltuiala()">+ Adaugă cheltuială</button>
+      <div class="msg" id="msg-add"></div>
+    </div>
+
+    <!-- LISTA -->
+    <div id="tab-lista" class="section">
+      <div class="filter-row">
+        <select id="filter-cat" onchange="renderLista()">
+          <option value="">Toate categoriile</option>
+        </select>
+        <select id="filter-luna" onchange="renderLista()">
+          <option value="">Toate lunile</option>
+        </select>
+      </div>
+      <div class="card" style="padding: 4px 16px;">
+        <div id="lista-cheltuieli"></div>
+      </div>
+    </div>
+
+    <!-- BUGETE -->
+    <div id="tab-bugete" class="section">
+      <div class="section-title">Progres luna aceasta</div>
+      <div class="card" id="bugete-progress"></div>
+      <div class="section-title" style="margin-top:20px">Setează buget</div>
+      <div class="card">
+        <div class="field">
+          <label>Categorie</label>
+          <select id="bug-cat">
+          </select>
+        </div>
+        <div class="field">
+          <label>Buget lunar (RON)</label>
+          <input type="number" id="bug-suma" placeholder="500" inputmode="decimal" min="0" />
+        </div>
+        <button class="btn-main" onclick="adaugaBuget()">Setează buget</button>
+      </div>
+    </div>
+
+    <!-- SYNC -->
+    <div id="tab-sync" class="section">
+      <div class="section-title">Sincronizare Google Sheets</div>
+
+      <div class="sync-info">
+        <div class="sync-step">
+          <div class="step-num">1</div>
+          <div class="step-text">
+            <strong>Creează Google Sheet</strong>
+            Deschide sheets.google.com și creează un sheet nou numit "Cheltuieli"
+          </div>
+        </div>
+        <div class="sync-step">
+          <div class="step-num">2</div>
+          <div class="step-text">
+            <strong>Adaugă Apps Script</strong>
+            În sheet: Extensions → Apps Script → lipește codul de mai jos → Save → Deploy → Web App → Anyone → Copy URL
+          </div>
+        </div>
+        <div class="sync-step">
+          <div class="step-num">3</div>
+          <div class="step-text">
+            <strong>Lipește URL-ul aici</strong>
+            <input class="url-input" type="url" id="sheets-url" placeholder="https://script.google.com/macros/s/..." oninput="salveazaURL()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Cod Apps Script (copiază)</div>
+        <div style="background:var(--surface2); border-radius: var(--radius-sm); padding: 12px; margin-top:8px; font-family: 'DM Mono', monospace; font-size:11px; color: var(--muted); white-space: pre-wrap; word-break: break-all; line-height:1.6; max-height: 200px; overflow-y: auto;" id="script-code"></div>
+        <button class="btn-secondary" style="margin-top:10px; width:100%;" onclick="copiazaScript()">Copiază codul</button>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <button class="btn-main" onclick="syncToSheets()">↑ Sincronizează acum</button>
+        <div class="msg" id="msg-sync"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-label">Export CSV</div>
+        <button class="btn-secondary" style="margin-top:8px; width:100%;" onclick="descarcaCSV()">⬇ Descarcă CSV</button>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="nav-item active" onclick="showTab('dashboard')">
+      <span class="nav-icon">◈</span>
+      <span class="nav-label">dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showTab('adauga')">
+      <span class="nav-icon">＋</span>
+      <span class="nav-label">adaugă</span>
+    </div>
+    <div class="nav-item" onclick="showTab('lista')">
+      <span class="nav-icon">≡</span>
+      <span class="nav-label">istoric</span>
+    </div>
+    <div class="nav-item" onclick="showTab('bugete')">
+      <span class="nav-icon">◎</span>
+      <span class="nav-label">bugete</span>
+    </div>
+    <div class="nav-item" onclick="showTab('sync')">
+      <span class="nav-icon">⇅</span>
+      <span class="nav-label">sync</span>
+    </div>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const CATS = [
+  { name: 'Mâncare', emoji: '🛒', color: '#06d6a0' },
+  { name: 'Transport', emoji: '🚌', color: '#378ADD' },
+  { name: 'Utilități', emoji: '💡', color: '#ffd166' },
+  { name: 'Sănătate', emoji: '❤️', color: '#ff6b6b' },
+  { name: 'Distracție', emoji: '🎮', color: '#c77dff' },
+  { name: 'Haine', emoji: '👕', color: '#f77f00' },
+  { name: 'Educație', emoji: '📚', color: '#4cc9f0' },
+  { name: 'Altele', emoji: '📦', color: '#888' }
+];
+
+const APPS_SCRIPT = `function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  
+  // Adaugă header dacă sheet-ul e gol
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Data', 'Descriere', 'Categorie', 'Suma (RON)']);
+  }
+  
+  // Șterge datele existente (păstrează header)
+  if (sheet.getLastRow() > 1) {
+    sheet.deleteRows(2, sheet.getLastRow() - 1);
+  }
+  
+  // Adaugă toate cheltuielile
+  data.forEach(function(row) {
+    sheet.appendRow([row.data, row.desc, row.cat, row.suma]);
+  });
+  
+  return ContentService.createTextOutput('OK');
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput('Cheltuieli API activ');
+}`;
+
+let cheltuieli = JSON.parse(localStorage.getItem('ch_v2') || '[]');
+let bugete = JSON.parse(localStorage.getItem('ch_bugete_v2') || '{}');
+let sheetsURL = localStorage.getItem('ch_sheets_url') || '';
+let selectedCat = CATS[0].name;
+let chartPie = null, chartBar = null;
+
+function salveaza() {
+  localStorage.setItem('ch_v2', JSON.stringify(cheltuieli));
+  localStorage.setItem('ch_bugete_v2', JSON.stringify(bugete));
+}
+
+function getLunaCurenta() { return new Date().toISOString().slice(0, 7); }
+
+function totalLuna(luna) {
+  return cheltuieli.filter(c => c.data.startsWith(luna)).reduce((s, c) => s + c.suma, 0);
+}
+
+function totalCat(cat, luna) {
+  return cheltuieli.filter(c => c.cat === cat && (!luna || c.data.startsWith(luna))).reduce((s, c) => s + c.suma, 0);
+}
+
+// INIT UI
+document.getElementById('inp-data').value = new Date().toISOString().slice(0, 10);
+document.getElementById('script-code').textContent = APPS_SCRIPT;
+if (sheetsURL) document.getElementById('sheets-url').value = sheetsURL;
+
+// CAT GRID
+const catGrid = document.getElementById('cat-grid');
+CATS.forEach(cat => {
+  const el = document.createElement('div');
+  el.className = 'cat-pill' + (cat.name === selectedCat ? ' selected' : '');
+  el.innerHTML = `<span class="emoji">${cat.emoji}</span>${cat.name}`;
+  el.onclick = () => {
+    selectedCat = cat.name;
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('selected'));
+    el.classList.add('selected');
+  };
+  catGrid.appendChild(el);
+});
+
+// CAT SELECT
+['bug-cat'].forEach(id => {
+  const sel = document.getElementById(id);
+  CATS.forEach(c => { const o = document.createElement('option'); o.value = c.name; o.textContent = c.emoji + ' ' + c.name; sel.appendChild(o); });
+});
+const filterCat = document.getElementById('filter-cat');
+CATS.forEach(c => { const o = document.createElement('option'); o.value = c.name; o.textContent = c.emoji + ' ' + c.name; filterCat.appendChild(o); });
+
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  const navMap = { dashboard: 0, adauga: 1, lista: 2, bugete: 3, sync: 4 };
+  document.querySelectorAll('.nav-item')[navMap[id]].classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'lista') renderLista();
+  if (id === 'bugete') renderBugete();
+  updateHeader();
+}
+
+function updateHeader() {
+  const luna = getLunaCurenta();
+  const total = totalLuna(luna);
+  document.getElementById('total-luna').innerHTML = Math.round(total).toLocaleString('ro-RO') + ' <span>RON</span>';
+}
+
+function adaugaCheltuiala() {
+  const desc = document.getElementById('inp-desc').value.trim();
+  const suma = parseFloat(document.getElementById('inp-suma').value);
+  const data = document.getElementById('inp-data').value;
+  const msg = document.getElementById('msg-add');
+  if (!desc || isNaN(suma) || suma <= 0 || !data) {
+    msg.className = 'msg err'; msg.textContent = 'Completează toate câmpurile!'; return;
+  }
+  cheltuieli.unshift({ id: Date.now(), desc, suma, cat: selectedCat, data });
+  salveaza();
+  document.getElementById('inp-desc').value = '';
+  document.getElementById('inp-suma').value = '';
+  msg.className = 'msg ok'; msg.textContent = '✓ ' + desc + ' — ' + suma.toFixed(2) + ' RON';
+  updateHeader();
+  toast('Cheltuială adăugată!', 'success');
+  setTimeout(() => { msg.className = 'msg'; msg.textContent = ''; }, 3000);
+}
+
+function stergeCheltuiala(id) {
+  cheltuieli = cheltuieli.filter(c => c.id !== id);
+  salveaza(); renderLista(); updateHeader();
+  toast('Șters', 'success');
+}
+
+function renderLista() {
+  const catF = document.getElementById('filter-cat').value;
+  const lunaF = document.getElementById('filter-luna').value;
+
+  const luni = [...new Set(cheltuieli.map(c => c.data.slice(0, 7)))].sort().reverse();
+  const lunaEl = document.getElementById('filter-luna');
+  const curLuna = lunaEl.value;
+  lunaEl.innerHTML = '<option value="">Toate lunile</option>' + luni.map(l => `<option value="${l}" ${l === curLuna ? 'selected' : ''}>${l}</option>`).join('');
+
+  let filtered = cheltuieli;
+  if (catF) filtered = filtered.filter(c => c.cat === catF);
+  if (lunaF) filtered = filtered.filter(c => c.data.startsWith(lunaF));
+
+  const el = document.getElementById('lista-cheltuieli');
+  if (filtered.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">Nicio cheltuială</div></div>';
+    return;
+  }
+  el.innerHTML = filtered.map(c => {
+    const cat = CATS.find(x => x.name === c.cat) || CATS[7];
+    return `<div class="expense-item">
+      <div class="cat-dot" style="background: ${cat.color}22">${cat.emoji}</div>
+      <div class="expense-info">
+        <div class="expense-desc">${c.desc}</div>
+        <div class="expense-meta">${c.cat} · ${c.data}</div>
+      </div>
+      <div class="expense-amount">${c.suma.toFixed(2)}</div>
+      <button class="del-btn" onclick="stergeCheltuiala(${c.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+function adaugaBuget() {
+  const cat = document.getElementById('bug-cat').value;
+  const suma = parseFloat(document.getElementById('bug-suma').value);
+  if (!cat || isNaN(suma) || suma <= 0) return;
+  bugete[cat] = suma; salveaza(); renderBugete();
+  toast('Buget setat!', 'success');
+}
+
+function renderBugete() {
+  const luna = getLunaCurenta();
+  const el = document.getElementById('bugete-progress');
+  const withBudget = CATS.filter(c => bugete[c.name]);
+  if (withBudget.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">💰</div><div class="empty-text">Niciun buget setat</div></div>';
+    return;
+  }
+  el.innerHTML = withBudget.map(cat => {
+    const bgt = bugete[cat.name];
+    const spent = totalCat(cat.name, luna);
+    const pct = Math.min(100, Math.round((spent / bgt) * 100));
+    const color = pct >= 100 ? '#ff6b6b' : pct >= 80 ? '#ffd166' : cat.color;
+    return `<div class="budget-item">
+      <div class="budget-header">
+        <div class="budget-cat"><span>${cat.emoji}</span>${cat.name}</div>
+        <div class="budget-nums">${Math.round(spent)} / ${Math.round(bgt)} RON</div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderDashboard() {
+  const luna = getLunaCurenta();
+  const total = totalLuna(luna);
+  const bugetTotal = Object.values(bugete).reduce((s, v) => s + v, 0);
+  const ramas = bugetTotal - total;
+  const nrTranzactii = cheltuieli.filter(c => c.data.startsWith(luna)).length;
+
+  document.getElementById('metrics-grid').innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Cheltuit</div>
+      <div class="metric-value ${total > bugetTotal && bugetTotal > 0 ? 'danger' : 'accent'}">${Math.round(total).toLocaleString('ro-RO')}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Rămas din buget</div>
+      <div class="metric-value ${ramas < 0 ? 'danger' : 'success'}">${bugetTotal > 0 ? Math.round(ramas).toLocaleString('ro-RO') : '—'}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Tranzacții</div>
+      <div class="metric-value">${nrTranzactii}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Medie/zi</div>
+      <div class="metric-value">${Math.round(total / new Date().getDate())}</div>
+    </div>
+  `;
+
+  // PIE
+  const nonZeroCats = CATS.filter(c => totalCat(c.name, luna) > 0);
+  if (chartPie) chartPie.destroy();
+  chartPie = new Chart(document.getElementById('chartPie'), {
+    type: 'doughnut',
+    data: {
+      labels: nonZeroCats.map(c => c.emoji + ' ' + c.name),
+      datasets: [{ data: nonZeroCats.map(c => totalCat(c.name, luna)), backgroundColor: nonZeroCats.map(c => c.color), borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'right', labels: { color: '#888', font: { family: 'DM Mono', size: 10 }, boxWidth: 8, padding: 10 } } } }
+  });
+
+  // BAR
+  const luni = [...new Set(cheltuieli.map(c => c.data.slice(0, 7)))].sort().slice(-6);
+  if (chartBar) chartBar.destroy();
+  chartBar = new Chart(document.getElementById('chartBar'), {
+    type: 'bar',
+    data: {
+      labels: luni.map(l => l.slice(5)),
+      datasets: [{ data: luni.map(l => Math.round(totalLuna(l))), backgroundColor: luni.map(l => l === luna ? '#c8f564' : '#2a2a2a'), borderRadius: 6, borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#888', font: { family: 'DM Mono', size: 10 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#888', font: { family: 'DM Mono', size: 10 }, callback: v => v + ' RON' } }
+      }
+    }
+  });
+}
+
+function salveazaURL() {
+  sheetsURL = document.getElementById('sheets-url').value.trim();
+  localStorage.setItem('ch_sheets_url', sheetsURL);
+}
+
+async function syncToSheets() {
+  if (!sheetsURL) { toast('Configurează URL-ul Google Sheets mai întâi!', 'error'); showTab('sync'); return; }
+  const msg = document.getElementById('msg-sync');
+  if (msg) { msg.className = 'msg ok'; msg.textContent = '⟳ Se sincronizează...'; }
+  try {
+    const data = cheltuieli.map(c => ({ data: c.data, desc: c.desc, cat: c.cat, suma: c.suma }));
+    await fetch(sheetsURL, { method: 'POST', body: JSON.stringify(data), mode: 'no-cors' });
+    toast('Sincronizat cu Google Sheets! ✓', 'success');
+    if (msg) { msg.className = 'msg ok'; msg.textContent = '✓ Sincronizat cu succes! ' + new Date().toLocaleTimeString('ro-RO'); }
+  } catch(e) {
+    toast('Eroare sincronizare', 'error');
+    if (msg) { msg.className = 'msg err'; msg.textContent = 'Eroare: ' + e.message; }
+  }
+}
+
+function copiazaScript() {
+  navigator.clipboard.writeText(APPS_SCRIPT).then(() => toast('Cod copiat!', 'success'));
+}
+
+function descarcaCSV() {
+  if (cheltuieli.length === 0) { toast('Nicio cheltuială de exportat', 'error'); return; }
+  const csv = 'Data,Descriere,Categorie,Suma (RON)\n' + cheltuieli.map(c => `${c.data},"${c.desc}",${c.cat},${c.suma.toFixed(2)}`).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cheltuieli.csv'; a.click();
+  toast('CSV descărcat!', 'success');
+}
+
+function toast(text, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = text; el.className = 'toast ' + type + ' show';
+  setTimeout(() => el.className = 'toast', 2500);
+}
+
+// SW registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// Init
+updateHeader();
+renderDashboard();
+</script>
+</body>
+</html>
